@@ -10,6 +10,7 @@ contract SpaceDrumNFT is ERC721, Ownable {
     using LibString for uint256;
 
     string public constant IRYS_GATEWAY = "https://gateway." "irys.xyz/";
+    uint256 public constant MAX_SUPPLY = 50;
 
     struct TrackMetadata {
         string imageTxId;
@@ -29,30 +30,42 @@ contract SpaceDrumNFT is ERC721, Ownable {
     }
 
     function name() public pure override returns (string memory) {
-        return "DynamicLab Space Drum";
+        return "DynamicLab Space Drum Limited";
     }
 
     function symbol() public pure override returns (string memory) {
-        return "DLSD";
+        return "DLSDL";
     }
 
-    function mintTrack(
+    function totalSupply() public view returns (uint256) {
+        return nextTokenId - 1;
+    }
+
+    function mintBatch(
         address to,
+        uint256 quantity,
         string calldata imageTxId,
         string calldata audioTxId,
         string calldata masterWavTxId,
         string calldata tuning,
         bool useOnChainSvg
-    ) external onlyOwner returns (uint256 tokenId) {
-        tokenId = nextTokenId++;
-        tracks[tokenId] = TrackMetadata({
-            imageTxId: imageTxId,
-            audioTxId: audioTxId,
-            masterWavTxId: masterWavTxId,
-            tuning: tuning,
-            useOnChainSvg: useOnChainSvg
-        });
-        _mint(to, tokenId);
+    ) external onlyOwner {
+        uint256 currentId = nextTokenId;
+        require(currentId + quantity - 1 <= MAX_SUPPLY, "Exceeds MAX_SUPPLY of 50");
+
+        for (uint256 i = 0; i < quantity; ) {
+            uint256 tokenId = currentId + i;
+            tracks[tokenId] = TrackMetadata({
+                imageTxId: imageTxId,
+                audioTxId: audioTxId,
+                masterWavTxId: masterWavTxId,
+                tuning: tuning,
+                useOnChainSvg: useOnChainSvg
+            });
+            _mint(to, tokenId);
+            unchecked { ++i; }
+        }
+        nextTokenId = currentId + quantity;
     }
 
     function toggleVisualMode(uint256 tokenId) external {
@@ -74,7 +87,7 @@ contract SpaceDrumNFT is ERC721, Ownable {
                 '.box{position:relative;z-index:2;background:rgba(2,6,23,0.75);backdrop-filter:blur(8px);padding:16px 24px;border-radius:16px;border:1px solid #38bdf8;text-align:center;width:85%;max-width:420px}',
                 'audio{width:100%;margin-top:10px;height:36px}',
                 '</style></head><body><img src="', imgUrl, '"/><div class="box">',
-                '<div>SPACE DRUM #', tokenId.toString(), ' - ', meta.tuning, '</div>',
+                '<div>SPACE DRUM #', tokenId.toString(), ' / 50 - ', meta.tuning, '</div>',
                 '<audio controls preload="metadata" src="', audUrl, '"></audio>',
                 '</div></body></html>'
             )
@@ -97,7 +110,7 @@ contract SpaceDrumNFT is ERC721, Ownable {
                 '<circle cx="250" cy="250" r="', outerR.toString(), '" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.45"/>',
                 '<circle cx="250" cy="250" r="', bodyR.toString(), '" fill="url(#drum)" stroke="#7dd3fc" stroke-width="2.5"/>',
                 '<ellipse cx="250" cy="250" rx="36" ry="32" fill="#0284c7" stroke="#e0f2fe" stroke-width="2"/>',
-                '<text x="250" y="445" font-family="monospace" font-size="12" fill="#94a3b8" text-anchor="middle" letter-spacing="2">SPACE DRUM #', tokenId.toString(), '</text>',
+                '<text x="250" y="445" font-family="monospace" font-size="12" fill="#94a3b8" text-anchor="middle" letter-spacing="2">SPACE DRUM #', tokenId.toString(), ' / 50</text>',
                 '<text x="250" y="465" font-family="monospace" font-size="10" fill="#0284c7" text-anchor="middle">HYBRID BASE + IRYS AUDIO</text></svg>'
             )
         );
@@ -114,11 +127,12 @@ contract SpaceDrumNFT is ERC721, Ownable {
 
         string memory json = string(
             abi.encodePacked(
-                '{"name":"Space Drum On-Chain #', tokenId.toString(), '",',
-                '"description":"Hybrid on-chain Space Drum NFT on Base with interactive HTML5 audio player, permanent MP3 & 44.1kHz WAV master on Irys.",',
+                '{"name":"Space Drum Limited #', tokenId.toString(), ' / 50",',
+                '"description":"Limited Edition (50 units) hybrid on-chain Space Drum NFT on Base with interactive HTML5 audio player, permanent MP3 & 44.1kHz WAV master on Irys.",',
                 '"image":"', imageField, '",',
                 '"animation_url":"', renderPlayer(tokenId), '",',
                 '"attributes":[',
+                    '{"trait_type":"Edition","value":"Limited (50 Units)"},',
                     '{"trait_type":"Instrument","value":"Space Drum / Handpan"},',
                     '{"trait_type":"Tuning","value":"', meta.tuning, '"},',
                     '{"trait_type":"Master WAV Irys TX","value":"', meta.masterWavTxId, '"},',

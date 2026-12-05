@@ -3,39 +3,45 @@ pragma solidity ^0.8.24;
 
 import {Test, console2} from "forge-std/Test.sol";
 import {SpaceDrumNFT} from "../src/SpaceDrumNFT.sol";
+import {DeploySpaceDrum} from "../script/DeploySpaceDrum.s.sol";
 
 contract SpaceDrumNFTTest is Test {
     SpaceDrumNFT public nft;
-    address public artist = address(0x1234);
+    address public attacker = address(0xBEEF);
+    address public collector = address(0x1234);
 
-    string constant IMAGE_TX = "6BUsJVARAXMdHmTSfqHbLrA7uJCSoCvQFXx4r6WKgu5t";
-    string constant AUDIO_TX = "7GLkYwGFFeqjjuqe5g9CygtcvfaTxyjZ61osxC2rpEVM";
+    string constant LIMITED_IMG = "8s28GWGctZyxMGoJFkqahUNvuRDzCrtjgCBLPRQaUuf3";
+    string constant AUDIO_MP3 = "4t2MU7zH9BSF982AKM7fXPJekttu2oPYgjKMD4ERH5V4";
+    string constant MASTER_WAV = "7GLkYwGFFeqjjuqe5g9CygtcvfaTxyjZ61osxC2rpEVM";
 
     function setUp() public {
         nft = new SpaceDrumNFT();
     }
 
-    function testMintAndHybridToggle() public {
-        uint256 tokenId = nft.mintTrack(
-            artist,
-            IMAGE_TX,
-            AUDIO_TX,
-            "D Celtic Minor",
-            false
-        );
+    function testMintBatch50AndCap() public {
+        nft.mintBatch(address(this), 50, LIMITED_IMG, AUDIO_MP3, MASTER_WAV, "D Celtic Minor", false);
+        assertEq(nft.totalSupply(), 50);
 
-        assertEq(tokenId, 1);
-        assertEq(nft.ownerOf(1), artist);
+        vm.expectRevert("Exceeds MAX_SUPPLY of 50");
+        nft.mintBatch(address(this), 1, LIMITED_IMG, AUDIO_MP3, MASTER_WAV, "D Celtic Minor", false);
+    }
 
-        // 1. Mode Pochette Cosmique Irys
-        string memory uriIrys = nft.tokenURI(1);
-        console2.log("TokenURI (Irys Cover):", uriIrys);
+    function testSecurityUnauthorizedMintReverts() public {
+        vm.prank(attacker);
+        vm.expectRevert();
+        nft.mintBatch(attacker, 1, LIMITED_IMG, AUDIO_MP3, MASTER_WAV, "D Celtic Minor", false);
+    }
 
-        // 2. Bascule en mode SVG 100% On-Chain par le detenteur
-        vm.prank(artist);
+    function testSecurityUnauthorizedToggleReverts() public {
+        nft.mintBatch(collector, 1, LIMITED_IMG, AUDIO_MP3, MASTER_WAV, "D Celtic Minor", false);
+
+        vm.prank(attacker);
+        vm.expectRevert("Not authorized");
         nft.toggleVisualMode(1);
+    }
 
-        string memory uriSvg = nft.tokenURI(1);
-        console2.log("TokenURI (On-Chain SVG):", uriSvg);
+    function testDeploymentScriptSimulation() public {
+        DeploySpaceDrum deployerScript = new DeploySpaceDrum();
+        deployerScript.run();
     }
 }

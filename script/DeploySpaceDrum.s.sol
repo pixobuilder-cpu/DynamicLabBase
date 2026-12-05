@@ -12,9 +12,11 @@ contract DeploySpaceDrum is Script {
         vm.startBroadcast(deployerPrivateKey);
 
         SpaceDrumNFT nft = new SpaceDrumNFT();
-        uint256 tokenId = nft.mintTrack(
+        nft.mintBatch(
             deployer,
-            "6BUsJVARAXMdHmTSfqHbLrA7uJCSoCvQFXx4r6WKgu5t",
+            50,
+            "8s28GWGctZyxMGoJFkqahUNvuRDzCrtjgCBLPRQaUuf3",
+            "4t2MU7zH9BSF982AKM7fXPJekttu2oPYgjKMD4ERH5V4",
             "7GLkYwGFFeqjjuqe5g9CygtcvfaTxyjZ61osxC2rpEVM",
             "D Celtic Minor",
             false
@@ -22,8 +24,7 @@ contract DeploySpaceDrum is Script {
 
         vm.stopBroadcast();
 
-        console2.log("SpaceDrumNFT deployed at:", address(nft));
-        console2.log("Minted Token ID:", tokenId);
-        console2.log("Owner:", deployer);
+        console2.log("SpaceDrumNFT Limited deployed at:", address(nft));
+        console2.log("Minted 50 tokens to:", deployer);
     }
 }
